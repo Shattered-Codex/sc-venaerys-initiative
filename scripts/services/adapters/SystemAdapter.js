@@ -1,4 +1,5 @@
 import { CRITICALS } from "../../constants/module-constants.js";
+import MethodWrapper from "../MethodWrapper.js";
 
 /**
  * What the core of the module asks of a game system. The generic adapter
@@ -39,18 +40,16 @@ export default class SystemAdapter {
 
   /**
    * Keeps the system from tripping over event markers (combatants with no
-   * actor and no token), at `setup`, once the document classes are in place:
-   * a marker never rolls, even when "Roll All" runs after its initiative was
-   * reset.
+   * actor and no token), at `setup`, once the document classes are in place
+   * and before the tracker is drawn: a marker never rolls, even when "Roll
+   * All" runs after its initiative was reset.
    */
   guardEventMarkers(isMarker) {
-    const proto = CONFIG.Combat?.documentClass?.prototype;
-    const original = proto?.rollInitiative;
-    if (typeof original !== "function") return;
-    proto.rollInitiative = function markerSafeRollInitiative(ids, ...rest) {
+    // Unguarded: a failed roll must reach its caller, not run a second time.
+    MethodWrapper.always("CONFIG.Combat.documentClass.prototype.rollInitiative", function markerSafeRollInitiative(original, ids, ...rest) {
       const list = (typeof ids === "string" ? [ids] : Array.from(ids ?? [])).filter((id) => !isMarker(this.combatants.get(id)));
-      return original.call(this, list, ...rest);
-    };
+      return original(list, ...rest);
+    });
   }
 
   /** Rolls initiative for these combatants the way the system does; `forOthers` when a GM rolls for players. */

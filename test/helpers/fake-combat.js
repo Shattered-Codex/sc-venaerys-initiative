@@ -164,6 +164,7 @@ export function installGame({ isGM = true, isActiveGM = isGM, settings = {}, com
       get: (cid) => combats.find((c) => c.id === cid),
       [Symbol.iterator]: () => combats[Symbol.iterator](),
     },
+    modules: new Map(),
     settings: { get: (_module, key) => values[key], set: async (_module, key, value) => (values[key] = value) },
     i18n: { localize: (key) => key, format: (key, data) => `${key}${JSON.stringify(data)}` },
     socket: { on: () => {}, emit: (...args) => recorded.socket.push(args) },

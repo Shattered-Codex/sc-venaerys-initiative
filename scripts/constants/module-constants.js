@@ -5,6 +5,15 @@ export const TEMPLATE_ROOT = `modules/${MODULE_ID}/templates`;
 /** The module's stylesheets, in load order; StyleLoader adds them to the page (never the manifest). */
 export const STYLESHEETS = Object.freeze(["styles/tokens.css", "styles/themes.css", "styles/combat-tracker.css", "styles/phase-config.css"]);
 
+export const LIB_WRAPPER = "lib-wrapper";
+
+/**
+ * Modules checked to work with every method this one wraps: they lose nothing
+ * when a phased combat keeps the native method from running, or (SC Combat
+ * Wheel up to 1.0.7) replace `rollInitiative` directly and always call it.
+ */
+export const COMPATIBLE_WRAPPERS = Object.freeze(["monks-combat-details", "niks-dnd5e-tweaks", "sc-combat-wheel"]);
+
 /** Every write the module makes carries this operation option: `{[OPERATION_KEY]: {reason}}`. */
 export const OPERATION_KEY = MODULE_ID;
 export const SOCKET_NAME = `module.${MODULE_ID}`;

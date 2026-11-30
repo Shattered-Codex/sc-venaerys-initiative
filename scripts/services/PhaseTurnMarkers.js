@@ -1,7 +1,7 @@
 import { actingIndexes } from "../helpers/phase-progression.js";
 import CombatSnapshot from "./CombatSnapshot.js";
-import ErrorGuard from "./ErrorGuard.js";
 import FrameScheduler from "./FrameScheduler.js";
+import MethodWrapper from "./MethodWrapper.js";
 
 /**
  * Foundry draws its turn marker under the token of `combat.combatant` alone.
@@ -27,22 +27,16 @@ export default class PhaseTurnMarkers {
   /** At `setup`, on the final Token and Combat classes. */
   install() {
     const markers = this;
-    const tokenProto = CONFIG.Token?.objectClass?.prototype;
-    const refreshToken = tokenProto?._refreshTurnMarker;
-    if (typeof refreshToken === "function") {
-      tokenProto._refreshTurnMarker = ErrorGuard.wrap("turn-marker", function phaseTurnMarker(...args) {
-        return markers.refreshToken(this, refreshToken, args);
-      }, refreshToken);
+    function phaseTurnMarker(refreshToken, ...args) {
+      return markers.refreshToken(this, refreshToken, args);
     }
-    const combatProto = CONFIG.Combat?.documentClass?.prototype;
-    const updateMarkers = combatProto?._updateTurnMarkers;
-    if (typeof updateMarkers === "function") {
-      combatProto._updateTurnMarkers = ErrorGuard.wrap("turn-markers", function phaseTurnMarkers(...args) {
-        const result = updateMarkers.apply(this, args);
-        markers.refresh(this);
-        return result;
-      }, updateMarkers);
+    function phaseTurnMarkers(updateMarkers, ...args) {
+      const result = updateMarkers(...args);
+      markers.refresh(this);
+      return result;
     }
+    MethodWrapper.sometimes("CONFIG.Token.objectClass.prototype._refreshTurnMarker", phaseTurnMarker, { label: "turn-marker" });
+    MethodWrapper.always("CONFIG.Combat.documentClass.prototype._updateTurnMarkers", phaseTurnMarkers, { label: "turn-markers" });
   }
 
   /** Token ids of the members still acting in the viewed phased combat, or null where the core's rule applies. */

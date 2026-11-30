@@ -2,7 +2,7 @@ import { phaseById } from "../helpers/phase-plan.js";
 import { currentPhaseId } from "../helpers/phase-progression.js";
 import { silencesTheme } from "../helpers/phase-sound.js";
 import CombatSnapshot from "./CombatSnapshot.js";
-import ErrorGuard from "./ErrorGuard.js";
+import MethodWrapper from "./MethodWrapper.js";
 
 /**
  * The core plays its combat theme ("your turn", "next up") whenever the turn
@@ -19,15 +19,12 @@ export default class PhaseSoundGuard {
   }
 
   install() {
-    const proto = CONFIG.Combat.documentClass.prototype;
-    const original = proto._playCombatSound;
-    if (typeof original !== "function") return;
     const guard = this;
-    function phasedSound(announcement) {
+    function phasedSound(original, announcement) {
       if (announcement !== "startEncounter" && guard.silences(this)) return undefined;
-      return original.call(this, announcement);
+      return original(announcement);
     }
-    proto._playCombatSound = ErrorGuard.wrap("phase-sound", phasedSound, original);
+    MethodWrapper.sometimes("CONFIG.Combat.documentClass.prototype._playCombatSound", phasedSound, { label: "phase-sound" });
   }
 
   /** Whether the phase the combat is in keeps the core's turn sounds quiet. */

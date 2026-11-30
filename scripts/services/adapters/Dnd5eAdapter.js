@@ -1,5 +1,6 @@
 import { CRITICALS } from "../../constants/module-constants.js";
 import ErrorGuard from "../ErrorGuard.js";
+import MethodWrapper from "../MethodWrapper.js";
 import SystemAdapter from "./SystemAdapter.js";
 
 /**
@@ -19,13 +20,10 @@ export default class Dnd5eAdapter extends SystemAdapter {
    */
   guardEventMarkers(isMarker) {
     super.guardEventMarkers(isMarker);
-    const proto = CONFIG.Combatant?.documentClass?.prototype;
     for (const method of ["getGroupingKey", "getInitiativeGroupingKey"]) {
-      const original = proto?.[method];
-      if (typeof original !== "function") continue;
-      proto[method] = function markerSafeGroupingKey(...args) {
-        return isMarker(this) ? null : original.apply(this, args);
-      };
+      MethodWrapper.sometimes(`CONFIG.Combatant.documentClass.prototype.${method}`, function markerSafeGroupingKey(original, ...args) {
+        return isMarker(this) ? null : original(...args);
+      });
     }
     ErrorGuard.on("dnd5e.preCombatRecovery", "marker-recovery", (combatant) => (isMarker(combatant) ? false : undefined));
   }
