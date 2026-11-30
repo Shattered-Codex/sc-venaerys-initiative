@@ -2,7 +2,7 @@ import { BUILTIN_PHASE_IDS, I18N_ROOT, MODULE_ID, OPERATION_KEY } from "../const
 import { displayName, phaseById } from "../helpers/phase-plan.js";
 import { startConfirmation, startNeedsConfirmation } from "../helpers/phase-progression.js";
 import CombatSnapshot from "./CombatSnapshot.js";
-import ErrorGuard from "./ErrorGuard.js";
+import MethodWrapper from "./MethodWrapper.js";
 import ThemeApplier from "./ThemeApplier.js";
 
 /**
@@ -22,17 +22,12 @@ export default class CombatStartGuard {
   }
 
   install() {
-    const proto = CONFIG.Combat.documentClass.prototype;
-    const original = proto.startCombat;
     const guard = this;
-    this.#installed = ErrorGuard.wrap(
-      "startCombat",
-      function guardedStart(...args) {
-        return guard.start(this, original, args);
-      },
-      original,
-    );
-    proto.startCombat = this.#installed;
+    function guardedStart(original, ...args) {
+      return guard.start(this, original, args);
+    }
+    MethodWrapper.sometimes("CONFIG.Combat.documentClass.prototype.startCombat", guardedStart, { label: "startCombat" });
+    this.#installed = CONFIG.Combat.documentClass.prototype.startCombat;
   }
 
   /** A Combat class registered after `setup` escapes the wrapper; say so in the console. */

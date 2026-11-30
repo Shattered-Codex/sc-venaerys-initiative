@@ -3,7 +3,7 @@ import { pointerAfterMove } from "../helpers/phase-placement.js";
 import { currentPhaseId } from "../helpers/phase-progression.js";
 import { decide } from "../helpers/turn-intercept.js";
 import CombatSnapshot from "./CombatSnapshot.js";
-import ErrorGuard from "./ErrorGuard.js";
+import MethodWrapper from "./MethodWrapper.js";
 
 /**
  * Native turn navigation in a phased combat becomes the phase command it
@@ -24,13 +24,10 @@ export default class TurnInterceptor {
 
   /** Wraps the core navigation methods of the final Combat class, before they emit combatTurn/combatRound. */
   install() {
-    const proto = CONFIG.Combat.documentClass.prototype;
     const interceptor = this;
     for (const [method, forward] of [["nextTurn", true], ["nextRound", true], ["previousTurn", false], ["previousRound", false]]) {
-      const original = proto[method];
-      if (typeof original !== "function") continue;
-      async function phasedNavigation(...args) {
-        if (!CombatSnapshot.isPhased(this) || (!forward && this.round === 0)) return original.apply(this, args);
+      async function phasedNavigation(original, ...args) {
+        if (!CombatSnapshot.isPhased(this) || (!forward && this.round === 0)) return original(...args);
         if (this.round === 0) return this.startCombat();
         if (game.user.isGM) await interceptor.commands.execute(forward ? "advance" : "back", this, forward ? { force: true } : {});
         else if (forward) await interceptor.doneMarkers.markOwn(this);
@@ -38,7 +35,7 @@ export default class TurnInterceptor {
         return this;
       }
       // A module error falls back to the core's own navigation.
-      proto[method] = ErrorGuard.wrap(`navigation:${method}`, phasedNavigation, original);
+      MethodWrapper.sometimes(`CONFIG.Combat.documentClass.prototype.${method}`, phasedNavigation, { label: `navigation:${method}` });
     }
   }
 

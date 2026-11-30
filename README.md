@@ -16,7 +16,7 @@ The module works inside Foundry's own Combat Tracker, in both the sidebar and po
 
 ## Installation
 
-Requires **Foundry VTT v13 or v14**. No other module is required. See [Supported Systems](#supported-systems) for system-specific behavior.
+Requires **Foundry VTT v13 or v14**. No other module is required. libWrapper is optional and used when active. See [Supported Systems](#supported-systems) for system-specific behavior.
 
 1. Open **Add-on Modules > Install Module** in Foundry VTT.
 2. Paste the manifest URL below and install the module.

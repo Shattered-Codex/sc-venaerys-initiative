@@ -11,7 +11,7 @@ describe("module entry point", () => {
   let proto;
   before(async () => {
     installFoundryStubs();
-    proto = { _sortCombatants: () => 0, startCombat: () => "native", nextTurn: () => "native" };
+    proto = { _sortCombatants: () => 0, startCombat: () => "native", nextTurn: () => "native", rollInitiative: () => "native" };
     globalThis.CONFIG.Combat = { documentClass: { prototype: proto }, initiative: { decimals: 2 } };
     globalThis.CONFIG.ui = { combat: class CoreTracker {} };
     await import("../scripts/module.js");
@@ -26,10 +26,13 @@ describe("module entry point", () => {
   it("runs init, setup and ready without throwing and installs the wrappers", () => {
     const sort = proto._sortCombatants;
     const start = proto.startCombat;
+    const roll = proto.rollInitiative;
     registered.once.get("init")();
     assert.notEqual(proto._sortCombatants, sort);
     registered.once.get("setup")();
     assert.notEqual(proto.startCombat, start);
+    // The tracker can be used before ready: a marker must already be kept from rolling.
+    assert.notEqual(proto.rollInitiative, roll);
     assert.notEqual(proto.nextTurn, undefined);
     assert.equal(Object.getPrototypeOf(CONFIG.ui.combat).name, "CoreTracker");
     registered.once.get("ready")();

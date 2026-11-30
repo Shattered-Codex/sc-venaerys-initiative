@@ -66,13 +66,23 @@ describe("architecture", () => {
     }
   });
 
-  it("uses no libWrapper, no socketlib and no remote resource", async () => {
+  it("uses libWrapper only in MethodWrapper, no socketlib and no remote resource", async () => {
     const shipped = [...scripts, ...(await files(join(root, "templates"), [".hbs"])), ...(await files(join(root, "styles"), [".css"]))];
     for (const file of shipped) {
       const text = await readFile(file, "utf8");
       // The community links (wiki, Patreon, Discord) are opened by a click, never loaded: their one file may name addresses.
       const links = relative(root, file) === join("scripts", "constants", "community-links.js");
-      assert.doesNotMatch(text, links ? /libWrapper|socketlib/ : /libWrapper|socketlib|https?:\/\//, relative(root, file));
+      assert.doesNotMatch(text, links ? /socketlib/ : /socketlib|https?:\/\//, relative(root, file));
+    }
+    for (const { rel, text } of sources) {
+      if (rel !== "scripts/services/MethodWrapper.js") assert.doesNotMatch(code(text), /libWrapper/, rel);
+    }
+  });
+
+  it("replaces a method on a prototype only in MethodWrapper", () => {
+    for (const { rel, text } of sources) {
+      if (rel === "scripts/services/MethodWrapper.js") continue;
+      assert.doesNotMatch(code(text), /(\bproto\w*|\w+Proto|\.prototype)\s*(\.\w+|\[[^\]]+\])\s*=[^=]/, rel);
     }
   });
 
